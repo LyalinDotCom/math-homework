@@ -8,6 +8,25 @@ import Network
 final class AppModel {
     let repository: SessionRepository
     private(set) var apiKey = ""
+    var selectedModel: OCRModelOption {
+        didSet {
+            defaults.set(selectedModel.rawValue, forKey: Self.modelDefaultsKey)
+            let clamped = selectedModel.clampedThinkingLevel(selectedThinkingLevel)
+            if clamped != selectedThinkingLevel {
+                selectedThinkingLevel = clamped
+            }
+        }
+    }
+    var selectedThinkingLevel: OCRThinkingLevel {
+        didSet {
+            let clamped = selectedModel.clampedThinkingLevel(selectedThinkingLevel)
+            if clamped != selectedThinkingLevel {
+                selectedThinkingLevel = clamped
+                return
+            }
+            defaults.set(selectedThinkingLevel.rawValue, forKey: Self.thinkingLevelDefaultsKey)
+        }
+    }
     var activeSession: Session?
     private(set) var scanQueue: [ScanItem] = []
     var history: [Session] = []
@@ -15,20 +34,30 @@ final class AppModel {
     private(set) var isConnected = true
     private(set) var importingCount = 0
 
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var workers: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let network = NWPathMonitor()
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     @ObservationIgnored private var mayProcess = true
     @ObservationIgnored private var isActive = true
 
+    private static let modelDefaultsKey = "ocr.selectedModel"
+    private static let thinkingLevelDefaultsKey = "ocr.selectedThinkingLevel"
     static let concurrentPages = 3 // Two independent requests each; six total.
     var hasAPIKey: Bool { !apiKey.isEmpty }
     var currentQueue: [ScanItem] { scanQueue.filter { $0.sessionId == activeSession?.id } }
     var pendingSessionIds: [String] { Array(Set(scanQueue.map(\.sessionId))).sorted().reversed() }
     var isQueueBusy: Bool { importingCount > 0 || scanQueue.contains { $0.status == .waiting || $0.status == .processing } }
 
-    init(repository: SessionRepository = SessionRepository()) {
+    init(repository: SessionRepository = SessionRepository(), defaults: UserDefaults = .standard) {
         self.repository = repository
+        self.defaults = defaults
+        let loadedModel = defaults.string(forKey: Self.modelDefaultsKey)
+            .flatMap(OCRModelOption.init(rawValue:)) ?? WorksheetOCR.defaultModel
+        let loadedThinking = defaults.string(forKey: Self.thinkingLevelDefaultsKey)
+            .flatMap(OCRThinkingLevel.init(rawValue:)) ?? WorksheetOCR.defaultThinkingLevel
+        self.selectedModel = loadedModel
+        self.selectedThinkingLevel = loadedModel.clampedThinkingLevel(loadedThinking)
         KeychainStore.seedFromBundleIfNeeded()
         apiKey = KeychainStore.loadAPIKey()
         do { scanQueue = try repository.loadPending() }
@@ -254,7 +283,11 @@ final class AppModel {
             item.completedReadings = (first == nil ? 0 : 1) + (second == nil ? 0 : 1)
             update(item)
             let job = item
-            let analysis = try await WorksheetOCR(apiKey: apiKey, model: WorksheetOCR.geminiModel).review(
+            let analysis = try await WorksheetOCR(
+                apiKey: apiKey,
+                model: selectedModel.rawValue,
+                thinkingLevel: selectedThinkingLevel
+            ).review(
                 jpegData: jpeg, firstReading: first, secondReading: second, context: item.id
             ) { [self] reading, second in
                 try Task.checkCancellation()

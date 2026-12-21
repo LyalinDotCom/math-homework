@@ -449,3 +449,170 @@ final class CaptureQualityTests: XCTestCase {
         XCTAssertNotNil(quality.warning)
     }
 }
+
+private final class RequestCaptureProtocol: URLProtocol {
+    static var capturedBodies: [[String: Any]] = []
+    static let lock = NSLock()
+    static func reset() { lock.lock(); capturedBodies = []; lock.unlock() }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        var data = request.httpBody ?? Data()
+        if data.isEmpty, let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let read = stream.read(&buffer, maxLength: buffer.count)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            stream.close()
+        }
+        if let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            Self.lock.lock(); Self.capturedBodies.append(json); Self.lock.unlock()
+        }
+        let requestedModel = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["model"] as? String ?? "gemini-4-neon"
+        let responseData = (try? JSONSerialization.data(withJSONObject: [
+            "model": requestedModel,
+            "steps": [["type": "model_output", "content": [["type": "text", "text": "{}"]]]]
+        ])) ?? Data()
+        if let url = request.url,
+           let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) {
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: responseData)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+}
+
+final class OCRSettingsTests: XCTestCase {
+    func testDefaultsAndMinimalClamping() {
+        XCTAssertEqual(WorksheetOCR.defaultModel, .neon)
+        XCTAssertEqual(WorksheetOCR.defaultThinkingLevel, .low)
+        XCTAssertEqual(WorksheetOCR.geminiModel, "gemini-4-neon")
+        XCTAssertEqual(OCRModelOption.helium.rawValue, "gemini-helium")
+        XCTAssertFalse(OCRModelOption.neon.supportedThinkingLevels.contains(.minimal))
+        XCTAssertTrue(OCRModelOption.helium.supportedThinkingLevels.contains(.minimal))
+        XCTAssertEqual(OCRModelOption.neon.clampedThinkingLevel(.minimal), .low)
+        XCTAssertEqual(OCRModelOption.neon.clampedThinkingLevel(.high), .high)
+        XCTAssertEqual(OCRModelOption.helium.clampedThinkingLevel(.minimal), .minimal)
+    }
+
+    @MainActor
+    func testAppModelPersistsAndClampsOCRSettings() throws {
+        let suite = "OCRSettingsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let tempRoot = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let model = AppModel(repository: SessionRepository(root: tempRoot), defaults: defaults)
+        XCTAssertEqual(model.selectedModel, .neon)
+        XCTAssertEqual(model.selectedThinkingLevel, .low)
+
+        model.selectedModel = .helium
+        model.selectedThinkingLevel = .minimal
+        XCTAssertEqual(model.selectedThinkingLevel, .minimal)
+
+        let reloaded = AppModel(repository: SessionRepository(root: tempRoot), defaults: defaults)
+        XCTAssertEqual(reloaded.selectedModel, .helium)
+        XCTAssertEqual(reloaded.selectedThinkingLevel, .minimal)
+
+        reloaded.selectedModel = .neon
+        XCTAssertEqual(reloaded.selectedThinkingLevel, .low)
+
+        let afterClamp = AppModel(repository: SessionRepository(root: tempRoot), defaults: defaults)
+        XCTAssertEqual(afterClamp.selectedModel, .neon)
+        XCTAssertEqual(afterClamp.selectedThinkingLevel, .low)
+    }
+
+    func testClientSendsSelectedModelAndThinkingLevel() async throws {
+        RequestCaptureProtocol.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [RequestCaptureProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+
+        let client = GeminiInteractionsClient(
+            apiKey: "test",
+            model: OCRModelOption.helium.rawValue,
+            thinkingLevel: OCRThinkingLevel.medium.rawValue,
+            sessionOverride: session
+        )
+        _ = try await client.createStructuredInteraction(
+            promptText: "hi", jpegData: Data([1, 2]), schema: [:], label: "test"
+        )
+        let body = try XCTUnwrap(RequestCaptureProtocol.capturedBodies.first)
+        XCTAssertEqual(body["model"] as? String, "gemini-helium")
+        let gen = try XCTUnwrap(body["generation_config"] as? [String: Any])
+        XCTAssertEqual(gen["thinking_level"] as? String, "medium")
+    }
+}
+
+final class WorksheetTitleAndReconcileTests: XCTestCase {
+    func testNormalizesAndPicksSheetCode() {
+        XCTAssertEqual(WorksheetOCR.normalizeWorksheetTitle("B 156b"), "B156b")
+        XCTAssertEqual(WorksheetOCR.normalizeWorksheetTitle("B176a Subtraction of 3-Digit Numbers 2"), "B176a — Subtraction of 3-Digit Numbers 2")
+        XCTAssertEqual(WorksheetOCR.normalizeWorksheetTitle("B 41a — Addition of 2-Digit Numbers 1"), "B41a — Addition of 2-Digit Numbers 1")
+        XCTAssertEqual(WorksheetOCR.normalizeWorksheetTitle("Add 2"), "Add 2")
+        XCTAssertEqual(WorksheetOCR.normalizeWorksheetTitle("No 4"), "No 4")
+        XCTAssertEqual(WorksheetOCR.shortWorksheetTitle("B41a — Addition of 2-Digit Numbers 1"), "B41a")
+        XCTAssertEqual(
+            WorksheetOCR.pickWorksheetTitle(first: "Subtraction of 3-Digit Numbers 1", second: "B 166a"),
+            "B166a — Subtraction of 3-Digit Numbers 1"
+        )
+        XCTAssertEqual(
+            WorksheetOCR.pickWorksheetTitle(first: "B41a", second: "Addition of 2-Digit Numbers 1"),
+            "B41a — Addition of 2-Digit Numbers 1"
+        )
+    }
+
+    func testIgnoresVerticalBarFormattingAndInnerAnswerSpaces() {
+        let first = Transcription(worksheetTitle: "B41b", problems: [
+            .init(number: "(1)", expression: "588\n+ 546", studentAnswer: "1134", confidence: 0.95),
+            .init(number: "(2)", expression: "14 - 5", studentAnswer: "9", confidence: 0.95),
+            .init(number: "(3)", expression: "85\n- []\n---\n34", studentAnswer: "51", confidence: 0.95),
+            .init(number: "(4)", expression: "253 - 37", studentAnswer: "116", confidence: 0.95),
+        ])
+        let second = Transcription(worksheetTitle: "B41b", problems: [
+            .init(number: "(1)", expression: "588\n+ 546\n____", studentAnswer: "1134", confidence: 0.95),
+            .init(number: "(2)", expression: "14 - 5 = []", studentAnswer: "9", confidence: 0.95),
+            .init(number: "(3)", expression: "85 - [] = 34", studentAnswer: "51", confidence: 0.95),
+            .init(number: "(4)", expression: "253 − 37", studentAnswer: "1 16", confidence: 0.95),
+        ])
+        let check = WorksheetOCR.reconcile(first: first, second: second)
+        for item in check.problems {
+            XCTAssertFalse(item.needsConfirmation, "Unexpected confirmation: \(item.verificationNote)")
+            XCTAssertEqual(item.verificationNote, "")
+        }
+        XCTAssertEqual(WorksheetOCR.displayExpression("85\n- []\n---\n34"), "85 - [] = 34")
+        XCTAssertEqual(WorksheetOCR.displayExpression("58\n+ 25\n---"), "58 + 25")
+    }
+
+    func testConflictingGradeDisagreementIsHeldForReview() throws {
+        let first = Transcription(worksheetTitle: "B45b", problems: [
+            .init(number: "(15)", expression: "54 + 67", studentAnswer: "111", confidence: 0.9)
+        ])
+        let second = Transcription(worksheetTitle: "B45b", problems: [
+            .init(number: "(15)", expression: "54 + 67", studentAnswer: "121", confidence: 0.9)
+        ])
+        let check = WorksheetOCR.reconcile(first: first, second: second)
+        let review = try WorksheetOCR.buildReview(transcription: first, verification: check, model: "gemini-4-neon")
+        let p = try XCTUnwrap(review.problems.first)
+        XCTAssertEqual(p.handwritingVerified, false)
+        XCTAssertNil(p.calculatedIsCorrect)
+        XCTAssertFalse(p.isCorrect)
+        XCTAssertEqual(p.gradingMethod, .manualRequired)
+        XCTAssertEqual(p.correctAnswer, "121")
+        XCTAssertTrue(p.verificationNote?.contains("111") == true)
+        XCTAssertTrue(p.verificationNote?.contains("121") == true)
+    }
+
+    func testSortsProblemsNumerically() {
+        let probs = ["(1)", "(6)", "(2)", "(10)", "(3)*"].map {
+            Problem(number: $0, expression: "1+1", studentAnswer: "2", confidence: 1, correctAnswer: "2", isCorrect: true)
+        }
+        let sorted = WorksheetOCR.sortedProblemIndices(probs).map { probs[$0].number }
+        XCTAssertEqual(sorted, ["(1)", "(2)", "(3)*", "(6)", "(10)"])
+    }
+}

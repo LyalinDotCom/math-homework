@@ -30,6 +30,7 @@ struct GeminiInteractionsClient {
 
     let apiKey: String
     let model: String
+    var thinkingLevel: String = OCRThinkingLevel.low.rawValue
     var sessionOverride: URLSession? = nil
 
     private static let endpoint = URL(
@@ -57,8 +58,7 @@ struct GeminiInteractionsClient {
         let body: [String: Any] = [
             "model": model,
             "store": false,
-            // OCR is visual transcription, not a mathematical reasoning task.
-            "generation_config": ["thinking_level": "low"],
+            "generation_config": ["thinking_level": thinkingLevel],
             "input": [
                 ["type": "text", "text": promptText],
                 [
@@ -86,7 +86,8 @@ struct GeminiInteractionsClient {
             try Task.checkCancellation()
             let started = Date()
             let fields = ["page": context, "stage": label, "attempt": String(attempt),
-                          "image_bytes": String(jpegData.count), "model": model]
+                          "image_bytes": String(jpegData.count), "model": model,
+                          "thinking_level": thinkingLevel]
             OCRDiagnostics.record("request_started", fields: fields)
             do {
                 let (data, response) = try await (sessionOverride ?? Self.session).data(for: request)

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var justSaved = false
 
     var body: some View {
+        @Bindable var model = model
         NavigationStack {
             Form {
                 Section {
@@ -56,7 +57,24 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("OCR model", value: WorksheetOCR.geminiModel)
+                    Picker("Model", selection: $model.selectedModel) {
+                        ForEach(OCRModelOption.allCases) { option in
+                            Text(option.displayName).tag(option)
+                        }
+                    }
+                    Picker("Thinking level", selection: $model.selectedThinkingLevel) {
+                        ForEach(model.selectedModel.supportedThinkingLevels) { level in
+                            Text(level.displayName).tag(level)
+                        }
+                    }
+                } header: {
+                    Text("OCR")
+                } footer: {
+                    Text("Applies to new scans and Read Again. Defaults to Gemini 4 Neon with Low thinking. Minimal thinking is supported on Helium only and automatically switches to Low if you pick Neon.")
+                }
+
+                Section {
+                    LabeledContent("Active model ID", value: model.selectedModel.rawValue)
                     LabeledContent("Grading", value: "On this iPhone")
                 } header: {
                     Text("About")

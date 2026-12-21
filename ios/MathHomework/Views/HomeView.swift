@@ -66,7 +66,7 @@ struct HomeView: View {
 
                 Section {
                 } footer: {
-                    Text("Saved on this iPhone · Graded locally · OCR by Gemini 3.8 Flash")
+                    Text("Saved on this iPhone · Graded locally · \(model.selectedModel.displayName)")
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
                 }
@@ -130,8 +130,8 @@ struct HomeView: View {
                 )
                 homeStep(
                     icon: "text.viewfinder",
-                    title: "The work is read twice",
-                    detail: "Two independent OCR passes transcribe the problems and handwriting."
+                    title: "Checked automatically",
+                    detail: "Problems and handwriting are read and double-checked for you."
                 )
                 homeStep(
                     icon: "checkmark.seal",

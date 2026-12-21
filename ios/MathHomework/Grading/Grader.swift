@@ -59,6 +59,27 @@ enum Grader {
         graded.manualIsCorrect = outcome.manualIsCorrect
         graded.isCorrect = outcome.isCorrect
         graded.gradingMethod = outcome.gradingMethod
+        if problem.handwritingVerified == false,
+           problem.manualIsCorrect == nil,
+           let initial = problem.initialStudentAnswer,
+           outcome.calculatedIsCorrect != nil {
+            let normInitial = WorksheetOCR.normalizedAnswer(initial)
+            let normCurrent = WorksheetOCR.normalizedAnswer(problem.studentAnswer)
+            if normInitial != normCurrent {
+                let initialOutcome = gradeLocally(
+                    expression: problem.expression,
+                    studentAnswer: initial,
+                    manualIsCorrect: nil
+                )
+                // Only hold as manual-required when the two readings would produce
+                // different grades (e.g. one right, one wrong). Never silently pass.
+                if initialOutcome.calculatedIsCorrect != outcome.calculatedIsCorrect {
+                    graded.calculatedIsCorrect = nil
+                    graded.isCorrect = false
+                    graded.gradingMethod = .manualRequired
+                }
+            }
+        }
         if problem.requiresExpressionConfirmation == true, problem.manualIsCorrect == nil {
             graded.calculatedIsCorrect = nil
             graded.isCorrect = false

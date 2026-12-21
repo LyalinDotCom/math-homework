@@ -43,7 +43,10 @@ struct SessionDetailView: View {
     private var matchingPages: [SessionPage] {
         let query = pageSearch.trimmingCharacters(in: .whitespacesAndNewlines)
         return (session?.pages ?? []).filter {
-            query.isEmpty || $0.review.worksheetTitle.localizedCaseInsensitiveContains(query)
+            let normalized = WorksheetOCR.normalizeWorksheetTitle($0.review.worksheetTitle)
+            return query.isEmpty
+                || $0.review.worksheetTitle.localizedCaseInsensitiveContains(query)
+                || normalized.localizedCaseInsensitiveContains(query)
                 || "Page \($0.metadata.number)".localizedCaseInsensitiveContains(query)
         }
     }
@@ -140,6 +143,10 @@ struct SessionPageReviewView: View {
         guard let session,
               let index = session.pages.firstIndex(where: { $0.id == selectedPageId })
         else { return "Worksheet" }
+        let short = WorksheetOCR.shortWorksheetTitle(session.pages[index].review.worksheetTitle)
+        if !short.isEmpty {
+            return "\(short) · \(index + 1) of \(session.pages.count)"
+        }
         return "Page \(index + 1) of \(session.pages.count)"
     }
 }

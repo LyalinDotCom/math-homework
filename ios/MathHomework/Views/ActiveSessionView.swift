@@ -87,9 +87,8 @@ struct ActiveSessionView: View {
     }
 
     private func reviewTitle(for page: SessionPage) -> String {
-        page.review.worksheetTitle.isEmpty
-            ? "Page \(page.metadata.number)"
-            : page.review.worksheetTitle
+        let short = WorksheetOCR.shortWorksheetTitle(page.review.worksheetTitle)
+        return short.isEmpty ? "Page \(page.metadata.number)" : short
     }
 
     private func finish() {
@@ -104,7 +103,7 @@ struct ActiveSessionView: View {
             } description: {
                 Text(
                     DocumentScannerView.isSupported
-                        ? "Hold your iPhone over the worksheet. Up to three pages are checked at once, with two independent readings per page."
+                        ? "Hold your iPhone over the worksheet. Up to three pages are checked at once."
                         : "This device has no camera scanner — add worksheet photos from your library instead."
                 )
             }
@@ -139,7 +138,7 @@ struct ActiveSessionView: View {
                     } header: {
                         Text("Reading")
                     } footer: {
-                        Text("Scans and completed readings are saved. You can tap Done or switch apps; unfinished work resumes when you return.")
+                        Text("Scans are saved automatically. You can tap Done or switch apps anytime.")
                     }
                 }
             }
@@ -193,26 +192,36 @@ struct PageRow: View {
     @State private var thumbnail: UIImage?
 
     var body: some View {
-        let correct = page.review.problems.filter(\.isCorrect).count
-        let total = page.review.problems.count
+        let problems = page.review.problems
+        let correct = problems.filter(\.isCorrect).count
+        let total = problems.count
+        let needsCheck = problems.filter {
+            $0.manualIsCorrect == nil && ($0.calculatedIsCorrect == nil || $0.handwritingVerified == false)
+        }.count
+        let wrong = problems.filter {
+            !$0.isCorrect && !($0.calculatedIsCorrect == nil && $0.manualIsCorrect == nil)
+        }.count
+        let displayTitle = WorksheetOCR.normalizeWorksheetTitle(page.review.worksheetTitle)
         HStack(spacing: 12) {
             PageThumbnail(image: thumbnail)
             VStack(alignment: .leading, spacing: 2) {
-                Text(
-                    page.review.worksheetTitle.isEmpty
-                        ? "Page \(page.metadata.number)"
-                        : page.review.worksheetTitle
-                )
-                .font(.body.weight(.medium))
-                .lineLimit(2)
-                Text("Page \(page.metadata.number) · \(correct) of \(total) correct")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                Text(displayTitle.isEmpty ? "Page \(page.metadata.number)" : displayTitle)
+                    .font(.body.weight(.medium))
+                    .lineLimit(2)
+                HStack(spacing: 4) {
+                    Text("Page \(page.metadata.number) · \(correct) of \(total) correct")
+                        .foregroundStyle(.secondary)
+                    if needsCheck > 0 {
+                        Text("· \(needsCheck) to check")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .font(.subheadline)
+                .monospacedDigit()
             }
             Spacer()
             if total > 0 {
-                ScoreBadge(correct: correct, total: total)
+                ScoreBadge(correct: correct, total: total, wrong: wrong, needsCheck: needsCheck)
             }
         }
         .task(id: page.id) {
@@ -244,7 +253,7 @@ private struct ScanQueueRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Reading page \(item.page.number)")
                         .font(.body.weight(.medium))
-                    Text(item.completedReadings == 1 ? "One reading saved · finishing the double check…" : "Two independent readings in parallel…")
+                    Text(item.completedReadings == 1 ? "Finishing double check…" : "Checking page…")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -322,18 +331,18 @@ struct PageThumbnail: View {
 struct ScoreBadge: View {
     let correct: Int
     let total: Int
+    var wrong: Int = 0
+    var needsCheck: Int = 0
 
     var body: some View {
-        let allCorrect = correct == total
+        let allClear = correct == total && needsCheck == 0 && wrong == 0
+        let color: Color = allClear ? .green : (wrong > 0 ? .red : .orange)
         Text("\(correct)/\(total)")
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
-            .foregroundStyle(allCorrect ? Color.green : Color.orange)
+            .foregroundStyle(color)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(
-                (allCorrect ? Color.green : Color.orange).opacity(0.14),
-                in: Capsule()
-            )
+            .background(color.opacity(0.14), in: Capsule())
     }
 }
