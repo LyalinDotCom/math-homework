@@ -67,10 +67,15 @@ struct SettingsView: View {
                             Text(level.displayName).tag(level)
                         }
                     }
+                    Picker("Requests per page", selection: $model.passCount) {
+                        ForEach(OCRPassCount.allCases) { count in
+                            Text(count.displayName).tag(count)
+                        }
+                    }
                 } header: {
                     Text("OCR")
                 } footer: {
-                    Text("Applies to new scans and Read Again. Defaults to Gemini 4 Neon with Low thinking. Minimal thinking is supported on Helium only and automatically switches to Low if you pick Neon.")
+                    Text("Applies to new scans and Rescan. Defaults to Gemini 4 Neon, Low thinking, and 1 request (faster and half the cost). Choose 2 requests to double-check each page in parallel and flag disagreements. Minimal thinking is supported on Helium only.")
                 }
 
                 Section {

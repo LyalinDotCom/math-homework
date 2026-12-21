@@ -408,7 +408,7 @@ final class ParallelReadingTests: XCTestCase {
         config.timeoutIntervalForResource = 2
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
-        let ocr = WorksheetOCR(apiKey: "test", model: "test-model", sessionOverride: session)
+        let ocr = WorksheetOCR(apiKey: "test", model: "test-model", passCount: .two, sessionOverride: session)
         let analysis = try await ocr.review(jpegData: Data([1]))
         XCTAssertEqual(ParallelReadingProtocol.requests, 2)
         XCTAssertTrue(analysis.review.problems[0].isCorrect)
@@ -489,6 +489,7 @@ final class OCRSettingsTests: XCTestCase {
     func testDefaultsAndMinimalClamping() {
         XCTAssertEqual(WorksheetOCR.defaultModel, .neon)
         XCTAssertEqual(WorksheetOCR.defaultThinkingLevel, .low)
+        XCTAssertEqual(WorksheetOCR.defaultPassCount, .one)
         XCTAssertEqual(WorksheetOCR.geminiModel, "gemini-4-neon")
         XCTAssertEqual(OCRModelOption.helium.rawValue, "gemini-helium")
         XCTAssertFalse(OCRModelOption.neon.supportedThinkingLevels.contains(.minimal))
@@ -509,14 +510,18 @@ final class OCRSettingsTests: XCTestCase {
         let model = AppModel(repository: SessionRepository(root: tempRoot), defaults: defaults)
         XCTAssertEqual(model.selectedModel, .neon)
         XCTAssertEqual(model.selectedThinkingLevel, .low)
+        XCTAssertEqual(model.passCount, .one)
 
         model.selectedModel = .helium
         model.selectedThinkingLevel = .minimal
+        model.passCount = .two
         XCTAssertEqual(model.selectedThinkingLevel, .minimal)
+        XCTAssertEqual(model.passCount, .two)
 
         let reloaded = AppModel(repository: SessionRepository(root: tempRoot), defaults: defaults)
         XCTAssertEqual(reloaded.selectedModel, .helium)
         XCTAssertEqual(reloaded.selectedThinkingLevel, .minimal)
+        XCTAssertEqual(reloaded.passCount, .two)
 
         reloaded.selectedModel = .neon
         XCTAssertEqual(reloaded.selectedThinkingLevel, .low)
@@ -546,6 +551,33 @@ final class OCRSettingsTests: XCTestCase {
         XCTAssertEqual(body["model"] as? String, "gemini-helium")
         let gen = try XCTUnwrap(body["generation_config"] as? [String: Any])
         XCTAssertEqual(gen["thinking_level"] as? String, "medium")
+    }
+}
+
+private final class SingleReadingProtocol: URLProtocol {
+    static var requests = 0
+    static let lock = NSLock()
+    static func reset() { lock.lock(); requests = 0; lock.unlock() }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        Self.lock.lock(); Self.requests += 1; Self.lock.unlock()
+        let reading = Transcription(worksheetTitle: "B 41a Addition", problems: [
+            .init(number: "(1)", expression: "2 + 3", studentAnswer: "5", confidence: 0.96),
+            .init(number: "(2)", expression: "4 + 5", studentAnswer: "8", confidence: 0.72),
+        ])
+        let text = String(decoding: (try? JSONEncoder().encode(reading)) ?? Data(), as: UTF8.self)
+        let data = (try? JSONSerialization.data(withJSONObject: [
+            "model": "gemini-4-neon",
+            "steps": [["type": "model_output", "content": [["type": "text", "text": text]]]]
+        ])) ?? Data()
+        if let url = request.url,
+           let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) {
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        }
     }
 }
 
@@ -606,6 +638,26 @@ final class WorksheetTitleAndReconcileTests: XCTestCase {
         XCTAssertEqual(p.correctAnswer, "121")
         XCTAssertTrue(p.verificationNote?.contains("111") == true)
         XCTAssertTrue(p.verificationNote?.contains("121") == true)
+    }
+
+    func testSinglePassMakesOnlyOneRequestAndFlagsLowConfidence() async throws {
+        SingleReadingProtocol.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SingleReadingProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+
+        let ocr = WorksheetOCR(apiKey: "test", model: "gemini-4-neon", passCount: .one, sessionOverride: session)
+        let analysis = try await ocr.review(jpegData: Data([1]))
+        XCTAssertEqual(SingleReadingProtocol.requests, 1)
+        XCTAssertEqual(analysis.review.ocrPasses, 1)
+        XCTAssertEqual(analysis.review.verificationPasses, 1)
+        XCTAssertEqual(analysis.review.worksheetTitle, "B41a — Addition")
+        XCTAssertEqual(analysis.review.problems.count, 2)
+        XCTAssertEqual(analysis.review.problems[0].handwritingVerified, true)
+        XCTAssertEqual(analysis.review.problems[0].isCorrect, true)
+        XCTAssertEqual(analysis.review.problems[1].handwritingVerified, false)
+        XCTAssertEqual(analysis.review.problems[1].isCorrect, false)
     }
 
     func testSortsProblemsNumerically() {

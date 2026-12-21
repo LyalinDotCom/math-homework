@@ -47,16 +47,32 @@ enum OCRModelOption: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-/// Two independent OCR-only readings run together, then are reconciled by
-/// printed problem number and graded locally. Successful readings are cached.
+enum OCRPassCount: Int, CaseIterable, Identifiable, Codable, Sendable {
+    case one = 1
+    case two = 2
+
+    var id: Int { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .one: return "1 request"
+        case .two: return "2 requests"
+        }
+    }
+}
+
+/// Runs one or two independent OCR-only passes per page, reconciles when
+/// double-checking, and grades locally. Successful readings are cached.
 struct WorksheetOCR {
     static let defaultModel: OCRModelOption = .neon
     static let defaultThinkingLevel: OCRThinkingLevel = .low
+    static let defaultPassCount: OCRPassCount = .one
     static let geminiModel = defaultModel.rawValue
 
     let apiKey: String
     let model: String
     var thinkingLevel: OCRThinkingLevel = Self.defaultThinkingLevel
+    var passCount: OCRPassCount = Self.defaultPassCount
     var sessionOverride: URLSession? = nil
 
     struct Analysis {
@@ -72,16 +88,34 @@ struct WorksheetOCR {
         context: String = "worksheet",
         checkpoint: @escaping @Sendable (Transcription, Bool) async throws -> Void = { _, _ in }
     ) async throws -> Analysis {
-        // Neither reader sees the other's output. Starting together both
-        // removes first-pass anchoring and avoids a second serial API wait.
-        async let first = read(jpegData: jpegData, cached: firstReading, second: false,
-                               context: context, checkpoint: checkpoint)
-        async let second = read(jpegData: jpegData, cached: secondReading, second: true,
-                                context: context, checkpoint: checkpoint)
-        let (transcription, independent) = try await (first, second)
-        let verification = Self.reconcile(first: transcription, second: independent)
-        var review = try Self.buildReview(transcription: transcription, verification: verification, model: model)
-        review.worksheetTitle = Self.pickWorksheetTitle(first: transcription.worksheetTitle, second: independent.worksheetTitle)
+        let transcription: Transcription
+        let verification: HandwritingVerification
+        let chosenTitle: String
+        if passCount == .one {
+            transcription = try await read(jpegData: jpegData, cached: firstReading, second: false,
+                                           context: context, checkpoint: checkpoint)
+            verification = Self.singlePassVerification(for: transcription)
+            chosenTitle = Self.normalizeWorksheetTitle(transcription.worksheetTitle)
+        } else {
+            // Neither reader sees the other's output. Starting together both
+            // removes first-pass anchoring and avoids a second serial API wait.
+            async let first = read(jpegData: jpegData, cached: firstReading, second: false,
+                                   context: context, checkpoint: checkpoint)
+            async let second = read(jpegData: jpegData, cached: secondReading, second: true,
+                                    context: context, checkpoint: checkpoint)
+            let (firstResult, independent) = try await (first, second)
+            transcription = firstResult
+            verification = Self.reconcile(first: firstResult, second: independent)
+            chosenTitle = Self.pickWorksheetTitle(first: firstResult.worksheetTitle, second: independent.worksheetTitle)
+        }
+        var review = try Self.buildReview(
+            transcription: transcription,
+            verification: verification,
+            model: model,
+            ocrPasses: passCount.rawValue,
+            verificationPasses: passCount.rawValue
+        )
+        review.worksheetTitle = chosenTitle
         // A disagreement about the printed problem cannot receive an automatic
         // grade. Correcting the expression in Review clears this requirement.
         for index in review.problems.indices {
@@ -218,6 +252,20 @@ struct WorksheetOCR {
         }
     }
 
+    static func singlePassVerification(for transcription: Transcription) -> HandwritingVerification {
+        HandwritingVerification(problems: transcription.problems.enumerated().map { index, problem in
+            let trimmed = problem.studentAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lowConfidence = problem.confidence < 0.85
+            return HandwritingVerificationItem(
+                index: index,
+                studentAnswer: trimmed,
+                confidence: problem.confidence,
+                needsConfirmation: lowConfidence,
+                verificationNote: lowConfidence ? "Faint or unclear handwriting. Check against the scan." : ""
+            )
+        })
+    }
+
     static func reconcile(first: Transcription, second: Transcription) -> HandwritingVerification {
         func identity(_ value: String) -> String {
             value.lowercased().filter { $0.isLetter || $0.isNumber }
@@ -297,7 +345,9 @@ struct WorksheetOCR {
         transcription: Transcription,
         verification: HandwritingVerification,
         model: String,
-        reviewedAt: String = Timestamps.isoString()
+        reviewedAt: String = Timestamps.isoString(),
+        ocrPasses: Int = 2,
+        verificationPasses: Int = 2
     ) throws -> Review {
         var byIndex: [Int: HandwritingVerificationItem] = [:]
         for item in verification.problems {
@@ -336,8 +386,8 @@ struct WorksheetOCR {
             problems: problems,
             model: model,
             reviewedAt: reviewedAt,
-            ocrPasses: 2,
-            verificationPasses: 2,
+            ocrPasses: ocrPasses,
+            verificationPasses: verificationPasses,
             gradingMethod: .localArithmetic
         )
         return Grader.gradeReview(review)

@@ -253,7 +253,7 @@ private struct ScanQueueRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Reading page \(item.page.number)")
                         .font(.body.weight(.medium))
-                    Text(item.completedReadings == 1 ? "Finishing double check…" : "Checking page…")
+                    Text(model.passCount == .two && item.completedReadings == 1 ? "Finishing double check…" : "Checking page…")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

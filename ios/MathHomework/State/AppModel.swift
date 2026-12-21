@@ -27,6 +27,11 @@ final class AppModel {
             defaults.set(selectedThinkingLevel.rawValue, forKey: Self.thinkingLevelDefaultsKey)
         }
     }
+    var passCount: OCRPassCount {
+        didSet {
+            defaults.set(passCount.rawValue, forKey: Self.passCountDefaultsKey)
+        }
+    }
     var activeSession: Session?
     private(set) var scanQueue: [ScanItem] = []
     var history: [Session] = []
@@ -43,6 +48,7 @@ final class AppModel {
 
     private static let modelDefaultsKey = "ocr.selectedModel"
     private static let thinkingLevelDefaultsKey = "ocr.selectedThinkingLevel"
+    private static let passCountDefaultsKey = "ocr.passCount"
     static let concurrentPages = 3 // Two independent requests each; six total.
     var hasAPIKey: Bool { !apiKey.isEmpty }
     var currentQueue: [ScanItem] { scanQueue.filter { $0.sessionId == activeSession?.id } }
@@ -56,8 +62,11 @@ final class AppModel {
             .flatMap(OCRModelOption.init(rawValue:)) ?? WorksheetOCR.defaultModel
         let loadedThinking = defaults.string(forKey: Self.thinkingLevelDefaultsKey)
             .flatMap(OCRThinkingLevel.init(rawValue:)) ?? WorksheetOCR.defaultThinkingLevel
+        let loadedPassCount = OCRPassCount(rawValue: defaults.integer(forKey: Self.passCountDefaultsKey))
+            ?? WorksheetOCR.defaultPassCount
         self.selectedModel = loadedModel
         self.selectedThinkingLevel = loadedModel.clampedThinkingLevel(loadedThinking)
+        self.passCount = loadedPassCount
         KeychainStore.seedFromBundleIfNeeded()
         apiKey = KeychainStore.loadAPIKey()
         do { scanQueue = try repository.loadPending() }
@@ -286,7 +295,8 @@ final class AppModel {
             let analysis = try await WorksheetOCR(
                 apiKey: apiKey,
                 model: selectedModel.rawValue,
-                thinkingLevel: selectedThinkingLevel
+                thinkingLevel: selectedThinkingLevel,
+                passCount: passCount
             ).review(
                 jpegData: jpeg, firstReading: first, secondReading: second, context: item.id
             ) { [self] reading, second in

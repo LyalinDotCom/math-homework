@@ -131,7 +131,7 @@ struct HomeView: View {
                 homeStep(
                     icon: "text.viewfinder",
                     title: "Checked automatically",
-                    detail: "Problems and handwriting are read and double-checked for you."
+                    detail: "Problems and handwriting are read automatically, with optional double-checking in Settings."
                 )
                 homeStep(
                     icon: "checkmark.seal",
