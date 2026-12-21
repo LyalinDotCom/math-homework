@@ -1,0 +1,80 @@
+{
+  "model_short": "4he",
+  "model": "gemini-4-helium",
+  "variant": "normal",
+  "page": "B41b",
+  "pass": 2,
+  "duration_s": 56.24,
+  "resp_model": "gemini-helium",
+  "usage": {
+    "input": 2243,
+    "output": 531,
+    "thought": 348,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.99,
+        "expression": "51 + 20",
+        "number": "(11)",
+        "studentAnswer": "71"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "51 + 30",
+        "number": "(12)",
+        "studentAnswer": "81"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "61 + 31",
+        "number": "(13)",
+        "studentAnswer": "91"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "71 + 31",
+        "number": "(14)",
+        "studentAnswer": "101"
+      },
+      {
+        "confidence": 0.96,
+        "expression": "81 + 32",
+        "number": "(15)",
+        "studentAnswer": "113"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "56 + 15",
+        "number": "(16)",
+        "studentAnswer": "71"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "66 + 15",
+        "number": "(17)",
+        "studentAnswer": "81"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "76 + 15",
+        "number": "(18)",
+        "studentAnswer": "91"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "86 + 15",
+        "number": "(19)*",
+        "studentAnswer": "101"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "96 + 15",
+        "number": "(20)",
+        "studentAnswer": "111"
+      }
+    ],
+    "worksheetTitle": "B41b"
+  }
+}

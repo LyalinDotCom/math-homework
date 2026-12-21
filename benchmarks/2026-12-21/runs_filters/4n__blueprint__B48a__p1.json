@@ -1,0 +1,80 @@
+{
+  "model_short": "4n",
+  "model": "gemini-4-neon",
+  "variant": "blueprint",
+  "page": "B48a",
+  "pass": 1,
+  "duration_s": 19.369,
+  "resp_model": "gemini-4-neon",
+  "usage": {
+    "input": 2205,
+    "output": 319,
+    "thought": 665,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.99,
+        "expression": "43 + 41",
+        "number": "(1)",
+        "studentAnswer": "84"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "54 + 31",
+        "number": "(2)",
+        "studentAnswer": "85"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "54 + 51",
+        "number": "(3)",
+        "studentAnswer": "105"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "65 + 41",
+        "number": "(4)",
+        "studentAnswer": "116"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "75 + 42",
+        "number": "(5)",
+        "studentAnswer": "127"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "45 + 35",
+        "number": "(6)",
+        "studentAnswer": "80"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "45 + 45",
+        "number": "(7)",
+        "studentAnswer": "90"
+      },
+      {
+        "confidence": 0.8,
+        "expression": "45 + 55",
+        "number": "(8)",
+        "studentAnswer": "109"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "35 + 67",
+        "number": "(9)",
+        "studentAnswer": "102"
+      },
+      {
+        "confidence": 0.96,
+        "expression": "35 + 77",
+        "number": "(10)",
+        "studentAnswer": "112"
+      }
+    ],
+    "worksheetTitle": "B48a Addition of 2-Digit Numbers 1"
+  }
+}

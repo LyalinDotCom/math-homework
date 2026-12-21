@@ -1,0 +1,68 @@
+{
+  "model_short": "4h",
+  "model": "gemini-4-hydrogen",
+  "variant": "blue_pencil",
+  "page": "B178a",
+  "pass": 1,
+  "duration_s": 27.418,
+  "resp_model": "gemini-4-hydrogen",
+  "usage": {
+    "input": 2205,
+    "output": 454,
+    "thought": 461,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "344 - 241",
+        "number": "(1)",
+        "studentAnswer": "103"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "344 - 238",
+        "number": "(2)",
+        "studentAnswer": "106"
+      },
+      {
+        "confidence": 0.92,
+        "expression": "344 - 227",
+        "number": "(3)",
+        "studentAnswer": "117"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "344 - 162",
+        "number": "(4)",
+        "studentAnswer": "262"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "344 - 152",
+        "number": "(5)",
+        "studentAnswer": "192"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "344 - 129",
+        "number": "(6)",
+        "studentAnswer": "115"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "344 - 205",
+        "number": "(7)",
+        "studentAnswer": "149"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "344 - 273",
+        "number": "(8)",
+        "studentAnswer": "71"
+      }
+    ],
+    "worksheetTitle": "B178a Subtraction of 3-Digit Numbers 2"
+  }
+}

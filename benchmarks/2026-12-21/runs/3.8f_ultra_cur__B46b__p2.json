@@ -1,0 +1,82 @@
+{
+  "config": "3.8f_ultra_cur",
+  "model": "gemini-3.8-flash",
+  "resolution": "ultra_high",
+  "thinking": "low",
+  "prompt": "cur",
+  "page": "B46b",
+  "pass": 2,
+  "duration_s": 8.5,
+  "resp_model": "gemini-3.8-flash",
+  "usage": {
+    "input": 2594,
+    "output": 330,
+    "thought": 0,
+    "image": 2184
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.95,
+        "expression": "43\n+ 42",
+        "number": "(11)",
+        "studentAnswer": "85"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "44\n+ 52",
+        "number": "(12)",
+        "studentAnswer": "96"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "44\n+ 62",
+        "number": "(13)",
+        "studentAnswer": "106"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "45\n+ 73",
+        "number": "(14)",
+        "studentAnswer": "118"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "55\n+ 73",
+        "number": "(15)",
+        "studentAnswer": "128"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "67\n+ 19",
+        "number": "(16)",
+        "studentAnswer": "86"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "67\n+ 29",
+        "number": "(17)",
+        "studentAnswer": "196"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "67\n+ 39",
+        "number": "(18)",
+        "studentAnswer": "106"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "67\n+ 49",
+        "number": "(19)",
+        "studentAnswer": "116"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "67\n+ 69",
+        "number": "(20)",
+        "studentAnswer": "126"
+      }
+    ],
+    "worksheetTitle": "B46b"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "model_short": "4n",
+  "model": "gemini-4-neon",
+  "variant": "normal",
+  "page": "B176a",
+  "pass": 2,
+  "duration_s": 9.692,
+  "resp_model": "gemini-4-neon",
+  "usage": {
+    "input": 2243,
+    "output": 455,
+    "thought": 412,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "562 - 121",
+        "number": "(1)",
+        "studentAnswer": "441"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "562 - 112",
+        "number": "(2)",
+        "studentAnswer": "450"
+      },
+      {
+        "confidence": 0.97,
+        "expression": "562 - 114",
+        "number": "(3)",
+        "studentAnswer": "448"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "562 - 118",
+        "number": "(4)",
+        "studentAnswer": "446"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 121",
+        "number": "(5)",
+        "studentAnswer": "515"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 221",
+        "number": "(6)",
+        "studentAnswer": "415"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "636 - 351",
+        "number": "(7)",
+        "studentAnswer": "285"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 452",
+        "number": "(8)",
+        "studentAnswer": "584"
+      }
+    ],
+    "worksheetTitle": "B176a Subtraction of 3-Digit Numbers 2"
+  }
+}

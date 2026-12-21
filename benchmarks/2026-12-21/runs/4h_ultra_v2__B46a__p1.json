@@ -1,0 +1,82 @@
+{
+  "config": "4h_ultra_v2",
+  "model": "gemini-4-hydrogen",
+  "resolution": "ultra_high",
+  "thinking": "low",
+  "prompt": "v2",
+  "page": "B46a",
+  "pass": 1,
+  "duration_s": 16.317,
+  "resp_model": "gemini-4-hydrogen",
+  "usage": {
+    "input": 3270,
+    "output": 352,
+    "thought": 273,
+    "image": 2184
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 1,
+        "expression": "22 + 53",
+        "number": "(1)",
+        "studentAnswer": "75"
+      },
+      {
+        "confidence": 1,
+        "expression": "32 + 54",
+        "number": "(2)",
+        "studentAnswer": "86"
+      },
+      {
+        "confidence": 1,
+        "expression": "43 + 54",
+        "number": "(3)",
+        "studentAnswer": "97"
+      },
+      {
+        "confidence": 1,
+        "expression": "43 + 65",
+        "number": "(4)",
+        "studentAnswer": "108"
+      },
+      {
+        "confidence": 1,
+        "expression": "44 + 75",
+        "number": "(5)",
+        "studentAnswer": "119"
+      },
+      {
+        "confidence": 1,
+        "expression": "58 + 15",
+        "number": "(6)",
+        "studentAnswer": "73"
+      },
+      {
+        "confidence": 1,
+        "expression": "58 + 25",
+        "number": "(7)",
+        "studentAnswer": "183"
+      },
+      {
+        "confidence": 1,
+        "expression": "58 + 35",
+        "number": "(8)",
+        "studentAnswer": "193"
+      },
+      {
+        "confidence": 1,
+        "expression": "58 + 45",
+        "number": "(9)",
+        "studentAnswer": "103"
+      },
+      {
+        "confidence": 1,
+        "expression": "58 + 55",
+        "number": "(10)",
+        "studentAnswer": "113"
+      }
+    ],
+    "worksheetTitle": "B46a Addition of 2-Digit Numbers 1"
+  }
+}

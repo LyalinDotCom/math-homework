@@ -1,0 +1,80 @@
+{
+  "model_short": "4h",
+  "model": "gemini-4-hydrogen",
+  "variant": "blueprint",
+  "page": "B124b",
+  "pass": 2,
+  "duration_s": 12.33,
+  "resp_model": "gemini-4-hydrogen",
+  "usage": {
+    "input": 2243,
+    "output": 491,
+    "thought": 305,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 1,
+        "expression": "21 - 2",
+        "number": "(11)",
+        "studentAnswer": "19"
+      },
+      {
+        "confidence": 1,
+        "expression": "21 - 3",
+        "number": "(12)",
+        "studentAnswer": "18"
+      },
+      {
+        "confidence": 1,
+        "expression": "21 - 5",
+        "number": "(13)",
+        "studentAnswer": "14"
+      },
+      {
+        "confidence": 1,
+        "expression": "21 - 7",
+        "number": "(14)",
+        "studentAnswer": "13"
+      },
+      {
+        "confidence": 1,
+        "expression": "21 - 8",
+        "number": "(15)",
+        "studentAnswer": "12"
+      },
+      {
+        "confidence": 1,
+        "expression": "31 - 2",
+        "number": "(16)",
+        "studentAnswer": "29"
+      },
+      {
+        "confidence": 1,
+        "expression": "31 - 3",
+        "number": "(17)",
+        "studentAnswer": "28"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "31 - 5",
+        "number": "(18)",
+        "studentAnswer": "24"
+      },
+      {
+        "confidence": 1,
+        "expression": "31 - 7",
+        "number": "(19)",
+        "studentAnswer": "23"
+      },
+      {
+        "confidence": 1,
+        "expression": "31 - 8",
+        "number": "(20)",
+        "studentAnswer": "22"
+      }
+    ],
+    "worksheetTitle": "B124b"
+  }
+}

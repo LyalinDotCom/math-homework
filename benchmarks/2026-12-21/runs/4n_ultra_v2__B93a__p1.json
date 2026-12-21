@@ -1,0 +1,70 @@
+{
+  "config": "4n_ultra_v2",
+  "model": "gemini-4-neon",
+  "resolution": "ultra_high",
+  "thinking": "low",
+  "prompt": "v2",
+  "page": "B93a",
+  "pass": 1,
+  "duration_s": 45.064,
+  "resp_model": "gemini-4-neon",
+  "usage": {
+    "input": 3252,
+    "output": 451,
+    "thought": 1296,
+    "image": 2166
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "275 + 352",
+        "number": "(1)",
+        "studentAnswer": "627"
+      },
+      {
+        "confidence": 0.75,
+        "expression": "442 + 264",
+        "number": "(2)",
+        "studentAnswer": "716"
+      },
+      {
+        "confidence": 0.7,
+        "expression": "328 + 454",
+        "number": "(3)",
+        "studentAnswer": "982"
+      },
+      {
+        "confidence": 0.75,
+        "expression": "178 + 644",
+        "number": "(4)",
+        "studentAnswer": "912"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "449 + 102",
+        "number": "(5)",
+        "studentAnswer": "551"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "349 + 474",
+        "number": "(6)",
+        "studentAnswer": "823"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "141 + 259",
+        "number": "(7)",
+        "studentAnswer": "400"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "537 + 373",
+        "number": "(8)",
+        "studentAnswer": "910"
+      }
+    ],
+    "worksheetTitle": "B93a Addition of 3-Digit Numbers 3"
+  }
+}

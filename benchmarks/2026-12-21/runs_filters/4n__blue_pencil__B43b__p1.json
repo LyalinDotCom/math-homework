@@ -1,0 +1,80 @@
+{
+  "model_short": "4n",
+  "model": "gemini-4-neon",
+  "variant": "blue_pencil",
+  "page": "B43b",
+  "pass": 1,
+  "duration_s": 8.237,
+  "resp_model": "gemini-4-neon",
+  "usage": {
+    "input": 2205,
+    "output": 322,
+    "thought": 544,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "38 + 46",
+        "number": "(11) ",
+        "studentAnswer": "84"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "48 + 46",
+        "number": "(12) ",
+        "studentAnswer": "94"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "58 + 46",
+        "number": "(13) ",
+        "studentAnswer": "104"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "68 + 46",
+        "number": "(14) ",
+        "studentAnswer": "114"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "78 + 46",
+        "number": "(15) ",
+        "studentAnswer": "124"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "29 + 57",
+        "number": "(16) ",
+        "studentAnswer": "186"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "39 + 57",
+        "number": "(17) ",
+        "studentAnswer": "196"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "39 + 67",
+        "number": "(18) ",
+        "studentAnswer": "106"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "39 + 77",
+        "number": "(19) ",
+        "studentAnswer": "116"
+      },
+      {
+        "confidence": 0.99,
+        "expression": "39 + 97",
+        "number": "(20) ",
+        "studentAnswer": "116"
+      }
+    ],
+    "worksheetTitle": "B43b"
+  }
+}

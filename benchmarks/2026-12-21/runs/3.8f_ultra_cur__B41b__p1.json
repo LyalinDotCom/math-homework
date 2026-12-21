@@ -1,0 +1,82 @@
+{
+  "config": "3.8f_ultra_cur",
+  "model": "gemini-3.8-flash",
+  "resolution": "ultra_high",
+  "thinking": "low",
+  "prompt": "cur",
+  "page": "B41b",
+  "pass": 1,
+  "duration_s": 41.077,
+  "resp_model": "gemini-3.8-flash",
+  "usage": {
+    "input": 2555,
+    "output": 365,
+    "thought": 0,
+    "image": 2184
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.9,
+        "expression": "51\n+ 20\n____\n[][]",
+        "number": "(11)",
+        "studentAnswer": "71"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "56\n+ 15\n____\n[][]",
+        "number": "(16)",
+        "studentAnswer": "71"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "51\n+ 30\n____",
+        "number": "(12)",
+        "studentAnswer": "81"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "66\n+ 15\n____",
+        "number": "(17)",
+        "studentAnswer": "81"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "61\n+ 31\n____",
+        "number": "(13)",
+        "studentAnswer": "91"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "76\n+ 15\n____",
+        "number": "(18)",
+        "studentAnswer": "91"
+      },
+      {
+        "confidence": 0.85,
+        "expression": "71\n+ 31\n____\n[][][]",
+        "number": "(14)",
+        "studentAnswer": "101"
+      },
+      {
+        "confidence": 0.85,
+        "expression": "86\n+ 15\n____\n[][][]",
+        "number": "(19)*",
+        "studentAnswer": "101"
+      },
+      {
+        "confidence": 0.85,
+        "expression": "81\n+ 32\n____",
+        "number": "(15)",
+        "studentAnswer": "113"
+      },
+      {
+        "confidence": 0.75,
+        "expression": "96\n+ 15\n____",
+        "number": "(20)",
+        "studentAnswer": "111"
+      }
+    ],
+    "worksheetTitle": "B41b"
+  }
+}

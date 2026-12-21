@@ -1,0 +1,68 @@
+{
+  "model_short": "4n",
+  "model": "gemini-4-neon",
+  "variant": "blueprint",
+  "page": "B93a",
+  "pass": 1,
+  "duration_s": 15.685,
+  "resp_model": "gemini-4-neon",
+  "usage": {
+    "input": 2205,
+    "output": 454,
+    "thought": 997,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.95,
+        "expression": "275 + 352",
+        "number": "(1)",
+        "studentAnswer": "627"
+      },
+      {
+        "confidence": 0.85,
+        "expression": "442 + 264",
+        "number": "(2)",
+        "studentAnswer": "716"
+      },
+      {
+        "confidence": 0.75,
+        "expression": "328 + 454",
+        "number": "(3)",
+        "studentAnswer": "982"
+      },
+      {
+        "confidence": 0.75,
+        "expression": "178 + 644",
+        "number": "(4)",
+        "studentAnswer": "912"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "449 + 102",
+        "number": "(5)",
+        "studentAnswer": "551"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "349 + 474",
+        "number": "(6)",
+        "studentAnswer": "823"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "141 + 259",
+        "number": "(7)",
+        "studentAnswer": "400"
+      },
+      {
+        "confidence": 0.95,
+        "expression": "537 + 373",
+        "number": "(8)",
+        "studentAnswer": "910"
+      }
+    ],
+    "worksheetTitle": "B93a Addition of 3-Digit Numbers 3"
+  }
+}

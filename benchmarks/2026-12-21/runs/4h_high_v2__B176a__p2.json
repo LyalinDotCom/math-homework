@@ -1,0 +1,70 @@
+{
+  "config": "4h_high_v2",
+  "model": "gemini-4-hydrogen",
+  "resolution": "high",
+  "thinking": "low",
+  "prompt": "v2",
+  "page": "B176a",
+  "pass": 2,
+  "duration_s": 7.079,
+  "resp_model": "gemini-4-hydrogen",
+  "usage": {
+    "input": 2204,
+    "output": 277,
+    "thought": 539,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "562 - 121",
+        "number": "(1)",
+        "studentAnswer": "441"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "562 - 112",
+        "number": "(2)",
+        "studentAnswer": "450"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "562 - 114",
+        "number": "(3)",
+        "studentAnswer": "448"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "562 - 118",
+        "number": "(4)",
+        "studentAnswer": "446"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 121",
+        "number": "(5)",
+        "studentAnswer": "515"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 221",
+        "number": "(6)",
+        "studentAnswer": "415"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 351",
+        "number": "(7)",
+        "studentAnswer": "285"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "636 - 452",
+        "number": "(8)",
+        "studentAnswer": "584"
+      }
+    ],
+    "worksheetTitle": "Subtraction of 3-Digit Numbers 2"
+  }
+}

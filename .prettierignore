@@ -3,3 +3,5 @@ dist-electron
 node_modules
 package-lock.json
 *.jpg
+benchmarks/
+reference-data/

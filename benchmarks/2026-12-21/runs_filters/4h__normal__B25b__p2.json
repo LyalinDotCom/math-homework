@@ -1,0 +1,80 @@
+{
+  "model_short": "4h",
+  "model": "gemini-4-hydrogen",
+  "variant": "normal",
+  "page": "B25b",
+  "pass": 2,
+  "duration_s": 6.543,
+  "resp_model": "gemini-4-hydrogen",
+  "usage": {
+    "input": 2243,
+    "output": 500,
+    "thought": 316,
+    "image": 1080
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 1,
+        "expression": "16 + 12",
+        "number": "(11)",
+        "studentAnswer": "28"
+      },
+      {
+        "confidence": 1,
+        "expression": "26 + 13",
+        "number": "(12)",
+        "studentAnswer": "39"
+      },
+      {
+        "confidence": 1,
+        "expression": "26 + 15",
+        "number": "(13)",
+        "studentAnswer": "49"
+      },
+      {
+        "confidence": 1,
+        "expression": "36 + 16",
+        "number": "(14)",
+        "studentAnswer": "52"
+      },
+      {
+        "confidence": 1,
+        "expression": "36 + 29",
+        "number": "(15)",
+        "studentAnswer": "65"
+      },
+      {
+        "confidence": 1,
+        "expression": "27 + 10",
+        "number": "(16)",
+        "studentAnswer": "47"
+      },
+      {
+        "confidence": 1,
+        "expression": "37 + 12",
+        "number": "(17)",
+        "studentAnswer": "49"
+      },
+      {
+        "confidence": 1,
+        "expression": "37 + 14",
+        "number": "(18)",
+        "studentAnswer": "51"
+      },
+      {
+        "confidence": 0.9,
+        "expression": "47 + 15",
+        "number": "(19)",
+        "studentAnswer": "52"
+      },
+      {
+        "confidence": 1,
+        "expression": "47 + 28",
+        "number": "(20)",
+        "studentAnswer": "71"
+      }
+    ],
+    "worksheetTitle": "B25b"
+  }
+}

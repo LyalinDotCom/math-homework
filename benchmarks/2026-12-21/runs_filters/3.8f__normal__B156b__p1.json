@@ -1,0 +1,68 @@
+{
+  "model_short": "3.8f",
+  "model": "gemini-3.8-flash",
+  "variant": "normal",
+  "page": "B156b",
+  "pass": 1,
+  "duration_s": 18.883,
+  "resp_model": "gemini-3.8-flash",
+  "usage": {
+    "input": 1904,
+    "output": 254,
+    "thought": 0,
+    "image": 1107
+  },
+  "parsed": {
+    "problems": [
+      {
+        "confidence": 0.98,
+        "expression": "83 - 42",
+        "number": "(9)",
+        "studentAnswer": "41"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "83 - 41",
+        "number": "(10)",
+        "studentAnswer": "42"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "88 - 54",
+        "number": "(11)",
+        "studentAnswer": "34"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "88 - 45",
+        "number": "(12)",
+        "studentAnswer": "43"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "83 - [] = 42",
+        "number": "(13)",
+        "studentAnswer": "41"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "83 - [] = 41",
+        "number": "(14)",
+        "studentAnswer": "42"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "88 - [] = 54",
+        "number": "(15)",
+        "studentAnswer": "34"
+      },
+      {
+        "confidence": 0.98,
+        "expression": "88 - [] = 45",
+        "number": "(16)",
+        "studentAnswer": "43"
+      }
+    ],
+    "worksheetTitle": "B 156b"
+  }
+}
