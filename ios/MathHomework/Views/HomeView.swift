@@ -16,7 +16,8 @@ struct HomeView: View {
                             Button {
                                 model.resumeSession(id)
                             } label: {
-                                Label("Resume \(model.scanQueue.filter { $0.sessionId == id }.count) unfinished pages", systemImage: "arrow.clockwise.circle")
+                                let count = model.pendingBannerCount(for: id)
+                                Label("Resume \(count) unfinished \(count == 1 ? "page" : "pages")", systemImage: "arrow.clockwise.circle")
                             }
                         }
                     }

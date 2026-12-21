@@ -119,20 +119,21 @@ struct ActiveSessionView: View {
                     Section("Checked pages") {
                         ForEach(session.pages) { page in
                             NavigationLink(value: page.id) {
-                                PageRow(page: page)
+                                PageRow(sessionId: session.id, page: page)
                             }
                         }
                     }
                 }
-                if !model.currentQueue.isEmpty {
+                let pendingNewScans = model.currentQueue.filter { $0.isRecheck != true }
+                if !pendingNewScans.isEmpty {
                     Section {
-                        ForEach(model.currentQueue) { item in
+                        ForEach(pendingNewScans) { item in
                             ScanQueueRow(item: item) { id in
                                 retakingItemId = id
                                 showsScanner = true
                             }
                         }
-                        if model.currentQueue.contains(where: { if case .failed = $0.status { return true }; return false }) {
+                        if pendingNewScans.contains(where: { if case .failed = $0.status { return true }; return false }) {
                             Button("Retry All Failed Pages") { model.retryFailed() }
                         }
                     } header: {
@@ -188,6 +189,8 @@ struct ActiveSessionView: View {
 }
 
 struct PageRow: View {
+    @Environment(AppModel.self) private var model
+    let sessionId: String
     let page: SessionPage
     @State private var thumbnail: UIImage?
 
@@ -201,6 +204,12 @@ struct PageRow: View {
         let wrong = problems.filter {
             !$0.isCorrect && !($0.calculatedIsCorrect == nil && $0.manualIsCorrect == nil)
         }.count
+        let recheck = model.recheckItem(sessionId: sessionId, pageId: page.id)
+        let isRescanning = recheck.map { $0.status == .waiting || $0.status == .processing } ?? false
+        let rescanFailed: Bool = {
+            if let recheck, case .failed = recheck.status { return true }
+            return false
+        }()
         let displayTitle = WorksheetOCR.normalizeWorksheetTitle(page.review.worksheetTitle)
         HStack(spacing: 12) {
             PageThumbnail(image: thumbnail)
@@ -211,7 +220,13 @@ struct PageRow: View {
                 HStack(spacing: 4) {
                     Text("Page \(page.metadata.number) · \(correct) of \(total) correct")
                         .foregroundStyle(.secondary)
-                    if needsCheck > 0 {
+                    if isRescanning {
+                        Text("· Rescanning…")
+                            .foregroundStyle(.tint)
+                    } else if rescanFailed {
+                        Text("· Rescan failed")
+                            .foregroundStyle(.red)
+                    } else if needsCheck > 0 {
                         Text("· \(needsCheck) to check")
                             .foregroundStyle(.orange)
                     }
@@ -220,7 +235,10 @@ struct PageRow: View {
                 .monospacedDigit()
             }
             Spacer()
-            if total > 0 {
+            if isRescanning {
+                ProgressView()
+                    .controlSize(.small)
+            } else if total > 0 {
                 ScoreBadge(correct: correct, total: total, wrong: wrong, needsCheck: needsCheck)
             }
         }

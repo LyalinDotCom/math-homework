@@ -52,8 +52,24 @@ final class AppModel {
     static let concurrentPages = 3 // Two independent requests each; six total.
     var hasAPIKey: Bool { !apiKey.isEmpty }
     var currentQueue: [ScanItem] { scanQueue.filter { $0.sessionId == activeSession?.id } }
-    var pendingSessionIds: [String] { Array(Set(scanQueue.map(\.sessionId))).sorted().reversed() }
+    var pendingSessionIds: [String] {
+        Array(Set(scanQueue.filter(Self.showsInPendingBanner).map(\.sessionId))).sorted().reversed()
+    }
     var isQueueBusy: Bool { importingCount > 0 || scanQueue.contains { $0.status == .waiting || $0.status == .processing } }
+
+    static func showsInPendingBanner(_ item: ScanItem) -> Bool {
+        if item.isRecheck != true { return true }
+        if case .failed = item.status { return true }
+        return false
+    }
+
+    func pendingBannerCount(for sessionId: String) -> Int {
+        scanQueue.filter { $0.sessionId == sessionId && Self.showsInPendingBanner($0) }.count
+    }
+
+    func recheckItem(sessionId: String, pageId: String) -> ScanItem? {
+        scanQueue.first { $0.sessionId == sessionId && $0.page.id == pageId }
+    }
 
     init(repository: SessionRepository = SessionRepository(), defaults: UserDefaults = .standard) {
         self.repository = repository
@@ -179,13 +195,20 @@ final class AppModel {
 
     func recheckPage(sessionId: String, page: SessionPage) {
         var item = ScanItem(sessionId: sessionId, page: page.metadata)
-        guard !scanQueue.contains(where: { $0.id == item.id }) else { resumeSession(sessionId); return }
+        if let existing = scanQueue.first(where: { $0.id == item.id }) {
+            if case .failed = existing.status { retry(itemId: existing.id) }
+            else { schedule() }
+            return
+        }
         item.isRecheck = true
+        item.qualityChecked = true
         do {
             try repository.clearReadings(item)
             try repository.savePending(item)
-            scanQueue.append(item)
-            resumeSession(sessionId)
+            // Keep the user on the page they're viewing — do not pop open
+            // ActiveSessionView or reopen a closed session.
+            scanQueue.insert(item, at: 0)
+            schedule()
         } catch { lastError = "Could not queue another reading: \(error.localizedDescription)" }
     }
 
@@ -304,7 +327,11 @@ final class AppModel {
                 try await saveCheckpoint(reading, item: job, second: second)
             }
             try Task.checkCancellation()
-            try repository.commitPage(sessionId: item.sessionId, page: item.page, review: analysis.review,
+            var committedReview = analysis.review
+            if item.isRecheck == true {
+                committedReview.reprocessedAt = Timestamps.isoString()
+            }
+            try repository.commitPage(sessionId: item.sessionId, page: item.page, review: committedReview,
                 transcription: analysis.transcription, verification: analysis.verification)
             try repository.removePending(item)
             scanQueue.removeAll { $0.id == item.id }

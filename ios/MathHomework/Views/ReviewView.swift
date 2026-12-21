@@ -17,6 +17,7 @@ struct ReviewView: View {
     @State private var review: Review
     @State private var savedReview: Review
     @State private var filter: ProblemFilter = .all
+    @State private var rescanPulse = false
     @State private var showsSaved = false
     @State private var showsZoom = false
     @State private var thumbnail: UIImage?
@@ -31,6 +32,20 @@ struct ReviewView: View {
     }
 
     private var isDirty: Bool { review != savedReview }
+
+    private var recheckItem: ScanItem? {
+        model.recheckItem(sessionId: sessionId, pageId: page.id)
+    }
+
+    private var isRescanning: Bool {
+        guard let item = recheckItem else { return false }
+        return item.status == .waiting || item.status == .processing
+    }
+
+    private var recheckFailureMessage: String? {
+        guard let item = recheckItem, case .failed(let message) = item.status else { return nil }
+        return message
+    }
 
     private var orderedIndices: [Int] {
         WorksheetOCR.sortedProblemIndices(review.problems)
@@ -66,6 +81,44 @@ struct ReviewView: View {
                 header
             }
 
+            if isRescanning {
+                Section {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.isConnected ? "Rescanning page…" : "Waiting for connection…")
+                                .font(.subheadline.weight(.semibold))
+                            Text("\(model.selectedModel.displayName) · current results stay below until updated")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            } else if let failure = recheckFailureMessage, let item = recheckItem {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Rescan failed", systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.red)
+                        Text(failure)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            Button("Retry") { model.retry(itemId: item.id) }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                            Button("Dismiss") { model.discard(itemId: item.id) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .transition(.opacity)
+            }
+
             if showFilter {
                 Section {
                     Picker("Filter", selection: $filter) {
@@ -91,11 +144,25 @@ struct ReviewView: View {
                 Text("Problems")
             } footer: {
                 if !review.problems.isEmpty {
-                    Text("Tap a value to edit a typo. Swipe right for correct, left for wrong.")
+                    Text("Tap a value to edit. Press and hold a row to override its grade.")
+                }
+            }
+            .opacity(isRescanning ? (rescanPulse ? 0.42 : 0.72) : 1.0)
+            .allowsHitTesting(!isRescanning)
+
+            if let footerText = timestampFooterText {
+                Section {
+                } footer: {
+                    Text(footerText)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .animation(.snappy, value: isRescanning)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             if isDirty || showsSaved {
@@ -128,6 +195,37 @@ struct ReviewView: View {
                 Thumbnailer.thumbnail(from: url, maxPixel: 480)
             }.value
         }
+        .onAppear {
+            if isRescanning {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                    rescanPulse = true
+                }
+            }
+        }
+        .onChange(of: isRescanning) { _, active in
+            if active {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                    rescanPulse = true
+                }
+            } else {
+                withAnimation(.easeOut(duration: 0.25)) {
+                    rescanPulse = false
+                }
+            }
+        }
+        .onChange(of: page.review) { _, updated in
+            let isNewScanResult = updated.reviewedAt != savedReview.reviewedAt
+                || updated.reprocessedAt != savedReview.reprocessedAt
+            if !isDirty || isNewScanResult {
+                withAnimation(.snappy) {
+                    review = updated
+                    savedReview = updated
+                    if filter == .issues && updated.problems.allSatisfy({ !isWrong($0) && !isNeedsCheck($0) }) {
+                        filter = .all
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Header
@@ -147,6 +245,7 @@ struct ReviewView: View {
                         Text("\(correct) of \(review.problems.count) correct")
                             .font(.title3.weight(.semibold))
                             .monospacedDigit()
+                            .contentTransition(.numericText())
                             .foregroundStyle(.primary)
                         HStack(spacing: 8) {
                             if wrong > 0 {
@@ -172,12 +271,21 @@ struct ReviewView: View {
             Button {
                 model.recheckPage(sessionId: sessionId, page: page)
             } label: {
-                Label("Rescan", systemImage: "arrow.clockwise")
+                if isRescanning {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.mini)
+                        Text("Rescanning")
+                    }
                     .font(.subheadline.weight(.medium))
+                } else {
+                    Label("Rescan", systemImage: "arrow.clockwise")
+                        .font(.subheadline.weight(.medium))
+                }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .disabled(isDirty)
+            .disabled(isDirty || isRescanning)
         }
         .padding(.vertical, 2)
     }
@@ -396,29 +504,45 @@ struct ReviewView: View {
                 .opacity(wrong || pending || needsCheck ? 0.08 : 0.0)
                 .background(Color(.secondarySystemGroupedBackground))
         )
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        .contextMenu {
             Button {
                 override(index: index, manual: true)
             } label: {
-                Label("Correct", systemImage: "checkmark")
+                Label("Mark Correct", systemImage: "checkmark.circle")
             }
-            .tint(.green)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button {
                 override(index: index, manual: false)
             } label: {
-                Label("Wrong", systemImage: "xmark")
+                Label("Mark Wrong", systemImage: "xmark.circle")
             }
-            .tint(.red)
             if problem.manualIsCorrect != nil {
                 Button {
                     override(index: index, manual: nil)
                 } label: {
-                    Label("Auto", systemImage: "arrow.uturn.backward")
+                    Label("Use Automatic Grade", systemImage: "arrow.uturn.backward")
                 }
             }
         }
+    }
+
+    private var timestampFooterText: String? {
+        let modelLabel = review.model.flatMap { id -> String? in
+            if let option = OCRModelOption(rawValue: id) { return option.displayName }
+            return id.isEmpty ? nil : id
+        }
+        let stamp: String?
+        if let raw = review.reprocessedAt, let date = Timestamps.parseISO(raw) {
+            stamp = "Rescanned \(date.formatted(date: .abbreviated, time: .shortened))"
+        } else if let raw = review.reviewedAt, let date = Timestamps.parseISO(raw) {
+            stamp = "Scanned \(date.formatted(date: .abbreviated, time: .shortened))"
+        } else if let date = Timestamps.parseISO(page.metadata.capturedAt) {
+            stamp = "Scanned \(date.formatted(date: .abbreviated, time: .shortened))"
+        } else {
+            stamp = nil
+        }
+        guard let stamp else { return modelLabel }
+        if let modelLabel { return "\(stamp) · \(modelLabel)" }
+        return stamp
     }
 
     private func chooseAnswer(index: Int, value: String) {

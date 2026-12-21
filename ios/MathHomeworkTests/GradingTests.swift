@@ -667,4 +667,54 @@ final class WorksheetTitleAndReconcileTests: XCTestCase {
         let sorted = WorksheetOCR.sortedProblemIndices(probs).map { probs[$0].number }
         XCTAssertEqual(sorted, ["(1)", "(2)", "(3)*", "(6)", "(10)"])
     }
+
+    func testPagesStayInOriginalScanOrderOnLoadAndRescan() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repo = SessionRepository(root: root)
+        let session = try repo.createSession()
+        let p1 = try repo.preparePage(sessionId: session.id, jpegData: Data([1]))
+        let p2 = try repo.preparePage(sessionId: session.id, jpegData: Data([2]))
+        let p3 = try repo.preparePage(sessionId: session.id, jpegData: Data([3]))
+        let t = Transcription(worksheetTitle: "B1a", problems: [.init(number: "1", expression: "1+1", studentAnswer: "2", confidence: 0.99)])
+        let v = WorksheetOCR.singlePassVerification(for: t)
+        let baseReview = try WorksheetOCR.buildReview(transcription: t, verification: v, model: "gemini-4-neon", ocrPasses: 1, verificationPasses: 1)
+        for p in [p3, p1, p2] {
+            try repo.commitPage(sessionId: session.id, page: p, review: baseReview, transcription: t, verification: v)
+        }
+        // Simulate an older/unsorted session.json array on disk.
+        let metaURL = root.appendingPathComponent("\(session.id)/session.json")
+        var meta = try repo.readMetadata(session.id)
+        meta.pages = [p3, p1, p2]
+        let enc = JSONEncoder()
+        try enc.encode(meta).write(to: metaURL)
+        XCTAssertEqual(try repo.loadSession(session.id).pages.map(\.id), [p1.id, p2.id, p3.id])
+
+        // Rescanning page 1 preserves order and records reprocessedAt.
+        var rescanned = baseReview
+        rescanned.reprocessedAt = "2026-12-21T22:20:00.000Z"
+        try repo.commitPage(sessionId: session.id, page: p1, review: rescanned, transcription: t, verification: v)
+        let loaded = try repo.loadSession(session.id)
+        XCTAssertEqual(loaded.pages.map(\.id), [p1.id, p2.id, p3.id])
+        XCTAssertEqual(loaded.pages[0].review.reprocessedAt, "2026-12-21T22:20:00.000Z")
+        XCTAssertNil(loaded.pages[1].review.reprocessedAt)
+    }
+
+    @MainActor
+    func testPendingBannerHidesActiveRecheckButShowsFailuresAndNewScans() {
+        let page = PageMetadata(id: "page-001", number: 1, capturedAt: "2026-12-21T00:00:00Z",
+                                imageFile: "pages/page-001.jpg", reviewFile: "pages/page-001.json",
+                                transcriptionFile: nil, verificationFile: nil)
+        let newScan = ScanItem(sessionId: "2026-12-21T00-00-00-000Z", page: page)
+        XCTAssertTrue(AppModel.showsInPendingBanner(newScan))
+
+        var activeRecheck = ScanItem(sessionId: "2026-12-21T00-00-00-000Z", page: page)
+        activeRecheck.isRecheck = true
+        activeRecheck.status = .processing
+        XCTAssertFalse(AppModel.showsInPendingBanner(activeRecheck))
+
+        var failedRecheck = activeRecheck
+        failedRecheck.status = .failed("Network lost")
+        XCTAssertTrue(AppModel.showsInPendingBanner(failedRecheck))
+    }
 }

@@ -114,8 +114,17 @@ struct SessionRepository {
         try readJSON(SessionMetadata.self, from: metadataPath(id))
     }
 
+    static func sortPages(_ pages: inout [PageMetadata]) {
+        pages.sort { lhs, rhs in
+            if lhs.number != rhs.number { return lhs.number < rhs.number }
+            if lhs.capturedAt != rhs.capturedAt { return lhs.capturedAt < rhs.capturedAt }
+            return lhs.id < rhs.id
+        }
+    }
+
     func loadSession(_ id: String) throws -> Session {
-        let metadata = try readMetadata(id)
+        var metadata = try readMetadata(id)
+        Self.sortPages(&metadata.pages)
         var pages: [SessionPage] = []
         for page in metadata.pages {
             try page.validateFileReferences()
@@ -216,8 +225,8 @@ struct SessionRepository {
         metadata.schemaVersion = Contracts.sessionSchemaVersion
         if !metadata.pages.contains(where: { $0.id == page.id }) {
             metadata.pages.append(page)
-            metadata.pages.sort { $0.number < $1.number }
         }
+        Self.sortPages(&metadata.pages)
         try writeJSON(metadata, to: metadataPath(sessionId))
     }
 

@@ -63,7 +63,7 @@ struct SessionDetailView: View {
                             NavigationLink {
                                 SessionPageReviewView(sessionId: session.id, initialPageId: page.id)
                             } label: {
-                                PageRow(page: page)
+                                PageRow(sessionId: session.id, page: page)
                             }
                         }
                     } header: {
